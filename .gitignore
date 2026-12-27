@@ -1,0 +1,18 @@
+# Dependencies and build output
+node_modules/
+dist/
+*.zip
+
+# Temporary extensions built by tests and scripts
+.test-ui-extension/
+.demo-extension/
+test-results/
+
+# Local files that must never be committed
+.env
+.env.*
+!.env.example
+*.session
+*.session-journal
+/*.png
+/releases/

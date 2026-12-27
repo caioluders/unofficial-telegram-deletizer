@@ -1,0 +1,33 @@
+{
+  "name": "unofficial-telegram-deletizer",
+  "version": "3.2.1",
+  "description": "Unofficial app using the Telegram API. Delete your old messages, then auto-delete new ones after a time you choose.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.js",
+    "test:browser": "node test/ui-browser.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
+    "icons": "node scripts/icons.mjs"
+  },
+  "keywords": [],
+  "license": "Unlicense",
+  "type": "module",
+  "dependencies": {
+    "buffer": "6.0.3",
+    "qrcode": "1.5.4",
+    "teleproto": "1.234.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "esbuild": "0.28.2",
+    "esbuild-plugins-node-modules-polyfill": "1.8.3"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/caioluders/unofficial-telegram-deletizer.git"
+  }
+}

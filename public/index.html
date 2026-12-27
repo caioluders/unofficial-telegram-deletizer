@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unofficial Telegram Deletizer</title>
+<link rel="icon" href="icons/icon-32.png">
+<link rel="stylesheet" href="styles.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><img class="logo" src="icons/icon.svg" alt=""><span>Unofficial Telegram Deletizer</span></div>
+    <div id="account-area" class="account" hidden>
+      <span id="account-name" class="account-name"></span>
+      <button id="logout" class="link" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="screen-loading" class="screen center">
+      <div class="spinner" aria-hidden="true"></div>
+    </section>
+
+    <section id="screen-busy" class="screen card" hidden>
+      <h1>Open in another tab</h1>
+      <p class="lead">Use that tab, or close it and reload.</p>
+      <button id="busy-reload" class="primary" type="button">Reload</button>
+    </section>
+
+    <!-- Sign in -->
+    <section id="screen-login" class="screen card" hidden>
+      <form id="login-form">
+        <h1>Connect Telegram</h1>
+        <p class="lead">Runs only in this browser.</p>
+        <p class="disclosure">Unofficial Telegram Deletizer is an unofficial app that uses the Telegram API. It isn’t made by or affiliated with Telegram.</p>
+        <ol class="steps">
+          <li>Open <a href="https://my.telegram.org/apps" target="_blank" rel="noreferrer noopener">my.telegram.org/apps</a> and sign in</li>
+          <li>Create an app (any name, platform <b>Desktop</b>)</li>
+          <li>Paste its <b>api_id</b> and <b>api_hash</b></li>
+        </ol>
+        <div class="fields">
+          <label>API ID<input id="api-id" required inputmode="numeric" pattern="[0-9]+" placeholder="12345678" autocomplete="off"></label>
+          <label>API hash<input id="api-hash" type="password" required pattern="[a-fA-F0-9]{32}" placeholder="32 characters" autocomplete="off"></label>
+        </div>
+        <button id="connect" class="primary wide" type="submit">Continue</button>
+      </form>
+      <div id="qr-step" class="qr-step" hidden>
+        <h1>Scan with your phone</h1>
+        <canvas id="qr" width="210" height="210" aria-label="Telegram login QR code"></canvas>
+        <p class="lead">Telegram → <b>Settings → Devices → Link Desktop Device</b></p>
+        <button id="cancel-login" class="ghost" type="button">Cancel</button>
+      </div>
+      <form id="password-form" hidden>
+        <h1>Your Telegram password</h1>
+        <p class="lead">Two-step verification is on.</p>
+        <label class="sr-only" for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required placeholder="Password">
+        <button class="primary wide" type="submit">Continue</button>
+      </form>
+    </section>
+
+    <section id="screen-recovery" class="screen card" hidden>
+      <h1>Couldn’t reconnect</h1>
+      <p id="recovery-detail" class="lead"></p>
+      <div class="actions">
+        <button id="retry-session" class="primary" type="button">Try again</button>
+        <button id="forget-session" class="ghost" type="button">Sign in again</button>
+      </div>
+    </section>
+
+    <section id="screen-home" class="screen" hidden>
+
+      <!-- ===== Main view ===== -->
+      <div id="view-main">
+        <article class="card" id="auto-card">
+          <div class="card-head">
+            <div>
+              <h2 id="auto-title">Auto-delete</h2>
+              <p class="muted">Delete my new messages after</p>
+            </div>
+            <button id="auto-switch" class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="auto-title"><span></span></button>
+          </div>
+          <div id="auto-chips" class="chips" role="radiogroup" aria-label="Delete after"></div>
+          <div class="meta-row">
+            <button id="auto-chats" class="chip-link" type="button"><span class="icon" aria-hidden="true">◎</span><span id="auto-chats-text">All chats</span></button>
+            <span id="auto-status" class="muted small"></span>
+          </div>
+          <p id="auto-problems" class="note warn" hidden><span id="auto-problems-text"></span> <button id="auto-retry" class="link" type="button">Retry</button></p>
+          <p id="legacy-note" class="note warn" hidden><span id="legacy-text"></span> <button id="legacy-off" class="link" type="button">Turn off</button></p>
+        </article>
+
+        <article class="card" id="wipe-card">
+          <div id="wipe-idle">
+            <div class="card-head">
+              <div><h2>Delete everything</h2><p class="muted">Remove your old messages</p></div>
+            </div>
+            <button id="wipe-start" class="danger" type="button">Choose chats</button>
+          </div>
+
+          <div id="wipe-job" hidden>
+            <div class="card-head">
+              <div><h2 id="wipe-title"></h2><p id="wipe-sub" class="muted"></p></div>
+              <span id="wipe-badge" aria-hidden="true"></span>
+            </div>
+            <div class="bar" role="progressbar" aria-label="Chats finished" aria-valuemin="0" id="wipe-bar"><span id="wipe-bar-fill"></span></div>
+            <p id="wipe-wait" class="note warn" hidden></p>
+            <ul id="wipe-log" class="log" aria-label="Deletion log"></ul>
+            <details id="wipe-kept" class="kept" hidden><summary id="wipe-kept-summary"></summary><ul id="wipe-kept-list"></ul></details>
+            <div class="actions">
+              <button id="wipe-stop" class="ghost" type="button">Stop</button>
+              <button id="wipe-resume" class="primary" type="button">Resume</button>
+              <button id="wipe-retry" class="primary" type="button">Retry failed</button>
+              <button id="wipe-cancel" class="ghost" type="button">Cancel</button>
+              <button id="wipe-dismiss" class="ghost" type="button">Close</button>
+            </div>
+          </div>
+        </article>
+
+        <details class="faq">
+          <summary>How it works</summary>
+          <ul>
+            <li>Only messages <b>you</b> sent are deleted, for everyone. Others’ messages stay.</li>
+            <li>Kept chats are never touched.</li>
+            <li>Auto-delete checks every minute while the browser is open, even with this tab closed.</li>
+            <li>Not covered: channels, bots, Saved Messages, secret chats, anonymous posts.</li>
+          </ul>
+        </details>
+      </div>
+
+      <!-- ===== Chat picker ===== -->
+      <div id="view-picker" hidden>
+        <div class="view-head">
+          <button id="picker-back" class="back" type="button" aria-label="Back">←</button>
+          <div><h1 id="picker-title"></h1><p id="picker-hint" class="muted small"></p></div>
+        </div>
+        <div class="toolbar">
+          <input id="picker-search" type="search" placeholder="Search chats" autocomplete="off" aria-label="Search chats">
+          <div class="segmented" role="tablist" aria-label="Filter">
+            <button type="button" role="tab" data-filter="all" aria-selected="true">All</button>
+            <button type="button" role="tab" data-filter="groups" aria-selected="false">Groups</button>
+            <button type="button" role="tab" data-filter="people" aria-selected="false">People</button>
+          </div>
+        </div>
+        <div class="select-row">
+          <span id="picker-count" class="muted small"></span>
+          <span><button id="picker-all" class="link" type="button">Select all</button> · <button id="picker-none" class="link" type="button">None</button></span>
+        </div>
+        <ul id="picker-list" class="chat-list" aria-label="Chats"></ul>
+        <p id="picker-empty" class="muted center-text" hidden>No chats match.</p>
+        <div class="sticky-bar">
+          <span id="picker-summary"></span>
+          <button id="picker-next" class="primary" type="button"></button>
+        </div>
+      </div>
+
+      <!-- ===== Review ===== -->
+      <div id="view-review" hidden>
+        <div class="view-head">
+          <button id="review-back" class="back" type="button" aria-label="Back">←</button>
+          <div><h1>Review</h1></div>
+        </div>
+        <article class="card">
+          <p class="big-number" id="review-total"></p>
+          <p id="review-scope" class="muted"></p>
+          <ul id="review-list" class="review-list" aria-label="Chats to clean"></ul>
+          <details id="review-kept" class="kept"><summary id="review-kept-summary"></summary><ul id="review-kept-list"></ul></details>
+        </article>
+        <article class="card">
+          <p class="label">Then auto-delete new messages after</p>
+          <div id="review-chips" class="chips" role="radiogroup" aria-label="Then delete after"></div>
+        </article>
+        <article class="card">
+          <label for="review-confirm"><span>Type <b>DELETE</b> to confirm</span></label>
+          <input id="review-confirm" autocomplete="off" spellcheck="false">
+          <button id="review-go" class="danger wide" type="button" disabled></button>
+          <p class="muted small center-text">Deleted for everyone. Can’t be undone.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>Unofficial app using the Telegram API · Not affiliated with Telegram · v3.2.1</footer>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <form method="dialog">
+    <h2 id="dialog-title"></h2>
+    <p id="dialog-body" class="muted"></p>
+    <div class="actions end">
+      <!-- OK first so Enter submits it; CSS places it on the right. -->
+      <button id="dialog-ok" value="ok" class="primary" type="submit"></button>
+      <button value="cancel" class="ghost" type="submit">Cancel</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>
